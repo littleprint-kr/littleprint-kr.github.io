@@ -88,11 +88,16 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
 .ghead .t b { display: block; font-size: 15px; }
 .ghead .t span { font-size: 13px; color: var(--muted); }
 .gnum { width: 30px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; background: var(--chip); flex: none; font-variant-numeric: tabular-nums; }
-.tags { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.tag { height: 44px; border-radius: 22px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 4px; font-family: var(--f-tag); font-weight: 900; font-synthesis: none; font-size: 18px; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.08), inset 0 0 0 1px rgba(0,0,0,0.12); min-width: 0; }
-.tag .ic { width: 34px; height: 34px; border-radius: 17px; background: rgba(255,255,255,0.92); display: flex; align-items: center; justify-content: center; flex: none; font-family: var(--f-body); font-size: 11px; font-weight: 700; color: #2B2320; }
-.tag.noic { padding-left: 14px; }
-.tag .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tags { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 14px 8px; padding-top: 6px; }
+.tags .tag { width: fit-content; max-width: 100%; }
+@media (max-width: 480px) { .tags { grid-template-columns: repeat(2, auto); } }
+.tag { height: 40px; border-radius: 20px; display: flex; align-items: center; gap: 2px; padding: 0 5px 0 14px; font-family: var(--f-tag); font-weight: 900; font-synthesis: none; font-size: 19px; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.08), inset 0 0 0 1px rgba(0,0,0,0.12); min-width: 0; }
+.tag .ic { width: 25px; height: 25px; border-radius: 13px; background: rgba(255,255,255,0.92); display: flex; align-items: center; justify-content: center; flex: none; font-family: var(--f-body); font-size: 11px; font-weight: 700; color: #2B2320; }
+.tag .ic svg { width: 18px; height: 18px; }
+.tag { position: relative; }
+.tag .lg { position: absolute; top: -8px; right: -3px; padding: 1px 6px; border: 1px solid #F1B5B0; box-shadow: 0 1px 2px rgba(0,0,0,.12); border-radius: 8px; background: #FFFFFF; color: #B3261E; font-family: var(--f-body); font-size: 10px; font-weight: 800; line-height: 14px; text-shadow: none; }
+.tag.noic { padding-right: 14px; }
+.tag .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 .more { font-size: 13px; color: var(--muted); }
 .note { padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 500; }
 .note.warn { background: var(--warn-bg); color: var(--warn-ink); }
@@ -123,9 +128,9 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
 .pcard b { font-size: 15px; padding: 0 2px; }
 .pgrid.sm { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .pgrid.sm .pimg { padding: 6px; border-radius: 12px; }
-.pgrid.sm .tag { height: 34px; font-size: 13px; padding: 0 8px 0 3px; gap: 3px; }
-.pgrid.sm .tag .ic { width: 26px; height: 26px; }
-.pgrid.sm .tag .ic svg { width: 16px; height: 16px; }
+.pgrid.sm .tag { height: 34px; font-size: 16px; padding: 0 4px 0 11px; gap: 3px; }
+.pgrid.sm .tag .ic { width: 22px; height: 22px; }
+.pgrid.sm .tag .ic svg { width: 14px; height: 14px; }
 .pgrid.sm .pcard b { font-size: 13px; line-height: 1.3; }
 .pcard[aria-pressed="true"] .pimg { border: 2px solid var(--ink); }
 .psel { display: flex; align-items: center; gap: 10px; }
@@ -275,7 +280,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
       var tst = tagStyle(color || '핑크'), sh = /하트/.test(emoji) ? TAILS.heart : TAILS.star, sameC = /같은 ?색/.test(emoji);
       var wm = /^[wm](민트|핑크|라벤더|블루)$/.exec(color || '');
       var ec = sameC || (/\(핑크\)/.test(emoji) && /^[wm]핑크$/.test(color || '')) ? (wm ? REALTXT[wm[1]] : tst.fg) : /하트/.test(emoji) && !/\(/.test(emoji) ? '#C12E1F' : /별/.test(emoji) && !/\(/.test(emoji) ? '#F7D959' : /빨강/.test(emoji) ? '#C12E1F' : /노랑/.test(emoji) ? '#F7D959' : HEX['핑크'];  // 핑크 = 이 주문서에서 '핑크' 컬러를 그리는 색과 같게
-            return { bg: sameC ? tst.bg : 'transparent', charm: true, html: '<svg width="34" height="34" viewBox="' + pocketVB(sh.vb) + '" aria-hidden="true"><path d="' + sh.pocket + '" fill="' + ec + '"' + '' + ' fill-rule="evenodd"/></svg>' };
+            return { bg: sameC ? tst.bg : 'transparent', charm: true, html: '<svg width="34" height="34" viewBox="' + pocketVB(sh.vb) + '" aria-hidden="true"><path d="' + sh.pocket + '" fill="' + ec + '"' + ((/\(핑크\)/.test(emoji) && color === '핑크') ? ' stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke" paint-order="stroke"' : '') + ' fill-rule="evenodd"/></svg>' };
     }
     if (GLYPH[emoji]) return { bg: '#FFFFFF', html: GLYPH[emoji] };
     var st = tagStyle(color || '핑크');
@@ -296,11 +301,13 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     var a = emojiArt(emoji, color, product);
     return '<span class="ic' + (a.charm ? ' charm' : '') + '" style="background:' + a.bg + '">' + a.html + '</span>';
   }
+  function longCnt(names, g) { var pp = prod(g.product); if (!pp || !pp.longName) return ''; var n = names.filter(isLong).length; return n ? ' · <b style="color:#B3261E">장문 ' + n + '개</b>' : ''; }
   function tagHtml(name, g) {
     var st = tagStyle(g.color || '');
     var ic = iconHtml(g.emoji, g.color, g.product);
     var shadow = textFx(st);
-    return '<div class="tag' + (ic ? '' : ' noic') + '" style="background:' + st.bg + ';color:' + st.fg + ';' + shadow + '">' + ic + '<span class="nm">' + esc(name) + '</span></div>';
+    var pp = prod(g.product), lg = !!(pp && pp.longName && isLong(name));
+    return '<div class="tag' + (ic ? '' : ' noic') + (lg ? ' hasLg' : '') + '" style="background:' + st.bg + ';color:' + st.fg + ';' + shadow + '">' + '<span class="nm">' + esc(name) + '</span>' + ic + (lg ? '<span class="lg">장문</span>' : '') + '</div>';
   }
 
   // ---------- 옵션정보 문자열 (양식 I열 수식과 동일) ----------
@@ -318,7 +325,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
 
   // ---------- 이름 붙여넣기 분리 ----------
   function parseNames(text) {
-    return String(text || '').split(/[\n,，、;]+/).map(function (x) {
+    return String(text || '').split(/[\n\r\t,，、;]+/).map(function (x) {
       return x.replace(/^\s*(\d+\s*[.)\]]|[-•·*▪︎◦])\s*/, '').replace(/\s+/g, ' ').trim();
     }).filter(Boolean);
   }
@@ -509,7 +516,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
       if (p.dirs) h.push(step('dir', '방향', d.dir || '가로형', optChips('방향', p.dirs, d.dir || '가로형', 'dir')));
       if (p.rings) h.push(step('ring', '고리', d.ring || p.rings[0], optChips('고리', p.rings, d.ring || p.rings[0], 'ring')));
       var cnt = parseNames(d.text).length;
-      h.push(step('names', p.nameLabel || '이름', cnt ? cnt + '명' : '', '<div class="field"><textarea id="names" placeholder="김서아&#10;이하윤&#10;박지안">' + esc(d.text) + '</textarea><span class="hint">한 줄에 한 명, 또는 쉼표로 구분해요. 앞 번호(1. 2.)는 자동으로 빠져요</span></div><div id="pv"></div>', true));
+      h.push(step('names', p.nameLabel || '이름', cnt ? cnt + '명' : '', '<div class="field"><textarea id="names" placeholder="김서아&#10;이하윤&#10;박지안">' + esc(d.text) + '</textarea><span class="hint">한 줄에 한 명, 또는 쉼표로 구분해요.<br>엑셀에서 복사해 붙여넣어도 돼요. 앞 번호(1. 2.)는 자동으로 빠져요</span></div><div id="pv"></div>', true));
     }
     var why = draftReady(d);
     h.push('<div class="row">' + (S.groups.length || d.id ? '<button class="btn" type="button" data-act="cancel">취소</button>' : '') + '<button class="btn primary" type="button" data-act="save-group" id="save-group"' + (why ? ' disabled' : '') + '>' + (d.id ? '수정 완료' : '그룹 추가') + '</button></div>');
@@ -522,7 +529,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     var d = S.editing, names = parseNames(d.text);
     var g = { product: d.product, color: d.color, emoji: d.emoji };
     box.innerHTML = names.length
-      ? '<div class="field"><span class="lbl">미리보기 · ' + names.length + '명 인식</span><div class="tags">' + names.map(function (n) { return tagHtml(n, g); }).join('') + '</div></div>'
+      ? '<div class="field"><span class="lbl">미리보기 · ' + names.length + '명 인식' + longCnt(names, g) + '</span><div class="tags">' + names.map(function (n) { return tagHtml(n, g); }).join('') + '</div></div>'
       : '';
     if (box.innerHTML && prod(d.product) && prod(d.product).longName) {
       var nl = names.filter(isLong).length;
@@ -705,6 +712,22 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     persist();
     var keepFocus = act === 'set';
     var y = window.scrollY; render(); renderPreview(); if (keepFocus) window.scrollTo(0, y);
+  });
+  // 붙여넣기: 엑셀 가로 복사(탭)·쉼표 등을 한 줄에 한 명으로 자동 정리 (번호도 제거)
+  document.addEventListener('paste', function (ev) {
+    var t = ev.target;
+    if (!t || t.id !== 'names' || !S.editing) return;
+    var cd = ev.clipboardData || window.clipboardData; if (!cd) return;
+    var txt = cd.getData('text'); if (!txt) return;
+    ev.preventDefault();
+    var add = parseNames(txt).join('\n');
+    var v = t.value, a = t.selectionStart, z = t.selectionEnd;
+    var pre = v.slice(0, a), post = v.slice(z);
+    if (pre && !/\n$/.test(pre)) add = '\n' + add;
+    if (post && !/^\n/.test(post)) add += '\n';
+    t.value = pre + add + post;
+    t.selectionStart = t.selectionEnd = (pre + add).length;
+    S.editing.text = t.value; renderPreview();
   });
   document.addEventListener('input', function (ev) {
     if (ev.target.id === 'names' && S.editing) { S.editing.text = ev.target.value; renderPreview(); }
