@@ -516,7 +516,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
       if (p.dirs) h.push(step('dir', '방향', d.dir || '가로형', optChips('방향', p.dirs, d.dir || '가로형', 'dir')));
       if (p.rings) h.push(step('ring', '고리', d.ring || p.rings[0], optChips('고리', p.rings, d.ring || p.rings[0], 'ring')));
       var cnt = parseNames(d.text).length;
-      h.push(step('names', p.nameLabel || '이름', cnt ? cnt + '명' : '', '<div class="field"><textarea id="names" placeholder="김서아&#10;이하윤&#10;박지안">' + esc(d.text) + '</textarea><span class="hint">한 줄에 한 명, 또는 쉼표로 구분해요.<br>엑셀에서 복사해 붙여넣어도 돼요. 앞 번호(1. 2.)는 자동으로 빠져요</span></div><div id="pv"></div>', true));
+      h.push(step('names', p.nameLabel || '이름', cnt ? cnt + '명' : '', '<div class="field"><textarea id="names" placeholder="김서아&#10;이하윤&#10;박지안">' + esc(d.text) + '</textarea><span class="hint">한 줄에 한 명, 또는 쉼표로 구분해요.<br>엑셀에서 복사해 붙여넣어도 돼요.<br>앞 번호(1. 2.)는 자동으로 빠져요</span></div><div id="pv"></div>', true));
     }
     var why = draftReady(d);
     h.push('<div class="row">' + (S.groups.length || d.id ? '<button class="btn" type="button" data-act="cancel">취소</button>' : '') + '<button class="btn primary" type="button" data-act="save-group" id="save-group"' + (why ? ' disabled' : '') + '>' + (d.id ? '수정 완료' : '그룹 추가') + '</button></div>');
