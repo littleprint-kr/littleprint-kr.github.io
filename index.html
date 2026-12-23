@@ -78,7 +78,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
 .btn.danger { color: var(--warn-ink); }
 .btn.sm { min-height: 44px; padding: 0 12px; font-size: 14px; border-radius: 12px; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn.add { border: 2px dashed var(--line); background: transparent; min-height: 56px; }
+.btn.add { border: 2px solid var(--accent); background: #EFEAFB; color: var(--accent); font-weight: 800; font-size: 17px; min-height: 60px; box-shadow: 0 2px 0 rgba(110,86,207,.18); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .row > .btn { flex: 1 1 auto; }
 .picked { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -564,7 +564,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     if (S.finishing) { bar.innerHTML = ''; bar.hidden = true; return; }
     if (S.saved) { bar.innerHTML = ''; bar.hidden = true; return; }
     bar.hidden = false;
-    bar.innerHTML = '<div class="in"><div class="sum"><b>총 ' + n + '개</b><span>' + esc(S.error || msg || (S.groups.length + '그룹 · 상품 ' + products().length + '종')) + '</span></div><button class="btn primary" type="button" data-act="finish"' + (ready ? '' : ' disabled') + '>주문서 완료</button></div>';
+    bar.innerHTML = '<div class="in"><div class="sum"><b>총 ' + n + '개</b><span>' + esc(S.error || msg || (S.groups.length + '그룹 · 상품 ' + products().length + '종')) + '</span></div><button class="btn primary" type="button" data-act="finish"' + (ready ? '' : ' disabled') + '>주문 내용 확인</button></div>';
   }
 
   function lgText(g) { var p = prod(g.product); if (!p || !p.longName) return ''; var n = g.names.filter(isLong).length; return n ? ' · <b style="color:#B3261E">장문 ' + n + '개</b>' : ''; }
