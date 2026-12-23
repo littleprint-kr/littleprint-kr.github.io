@@ -268,8 +268,8 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     if (product === '마카롱' && /^(하트|별)/.test(emoji)) {
       // 실물 모양: Studio 마카롱 모델(운영과 같은 코드)에서 뽑은 이름표 끝 윤곽(바탕) + 하트·별 부품 윤곽
       var tst = tagStyle(color || '핑크'), sh = /하트/.test(emoji) ? TAILS.heart : TAILS.star;
-      var ec = /같은 색/.test(emoji) || (/\(핑크\)/.test(emoji) && /^[wm]핑크$/.test(color || '')) ? tst.fg : /빨강/.test(emoji) ? '#C12E1F' : /노랑/.test(emoji) ? '#F7D959' : '#FDD4DA';  // 핑크 = Studio 핑크 필라멘트(w핑크·m핑크의 글자색과 같음)
-            return { bg: /같은 색/.test(emoji) ? tst.bg : 'transparent', charm: true, html: '<svg width="34" height="34" viewBox="' + pocketVB(sh.vb) + '" aria-hidden="true"><path d="' + sh.pocket + '" fill="' + ec + '"' + (ec === '#FDD4DA' ? ' stroke="#EBA9B8" stroke-width=".3"' : '') + ' fill-rule="evenodd"/></svg>' };
+      var ec = /같은 색/.test(emoji) || (/\(핑크\)/.test(emoji) && /^[wm]핑크$/.test(color || '')) ? tst.fg : /빨강/.test(emoji) ? '#C12E1F' : /노랑/.test(emoji) ? '#F7D959' : HEX['핑크'];  // 핑크 = 이 주문서에서 '핑크' 컬러를 그리는 색과 같게
+            return { bg: /같은 색/.test(emoji) ? tst.bg : 'transparent', charm: true, html: '<svg width="34" height="34" viewBox="' + pocketVB(sh.vb) + '" aria-hidden="true"><path d="' + sh.pocket + '" fill="' + ec + '"' + '' + ' fill-rule="evenodd"/></svg>' };
     }
     if (GLYPH[emoji]) return { bg: '#FFFFFF', html: GLYPH[emoji] };
     var st = tagStyle(color || '핑크');
