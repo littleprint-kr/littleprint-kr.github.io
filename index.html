@@ -83,8 +83,9 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
 .row > .btn { flex: 1 1 auto; }
 .picked { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .picked b { font-size: 18px; }
-.ghead { display: flex; align-items: center; gap: 10px; }
-.ghead .t { flex: 1; min-width: 0; }
+.ghead { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; row-gap: 4px; }
+.ghead .t { display: contents; }
+.ghead .t span { grid-column: 2 / -1; grid-row: 2; }
 .ghead .t b { display: block; font-size: 15px; }
 .ghead .t span { font-size: 13px; color: var(--muted); }
 .gnum { width: 30px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; background: var(--chip); flex: none; font-variant-numeric: tabular-nums; }
