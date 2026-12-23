@@ -366,6 +366,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
   // 2026-10-14 상품별 개수(스토어 상품명 기준) — 완료 화면에서 상품마다 주문 수량을 따로 안내
   // 2026-10-15 상품 + 고리 조합별 개수 — 스마트스토어에서 고리 옵션마다 수량을 나눠 담아야 해서
   function ringOf(g) { var p = prod(g.product); return p && p.rings ? (g.ring || p.rings[0]) : ''; }
+  function lgSfx(x) { return x.lgN ? ' <span style="color:#B3261E">(장문 추가상품 <b>' + x.lgN + '개</b>)</span>' : ''; }
   function perProduct() {
     // 상품(메인 순서)마다 한 줄 — 고리 옵션이 섞여도 가장 많은 옵션 하나로 합산 (실제 고리는 주문서 파일 기준)
     var o = [], m = {};
@@ -375,15 +376,14 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
       e.n += g.names.length;
       if (r) { if (!(r in e.rc)) { e.rc[r] = 0; e.rorder.push(r); } e.rc[r] += g.names.length; }
     });
-    var out = o.map(function (e) {
+    var lm = {};
+    SG().forEach(function (g) { var p = prod(g.product); if (p && p.longName) lm[g.product] = (lm[g.product] || 0) + g.names.filter(isLong).length; });
+    // 장문 추가상품은 상품별로 따로 있음(옵션별 X) → 상품마다 합산해 그 상품 줄 끝에 괄호로 표기
+    return o.map(function (e) {
       var best = '', mix = e.rorder.length > 1;
       e.rorder.forEach(function (r) { if (!best || e.rc[r] > e.rc[best]) best = r; });
-      return { label: plabel(e.product) + (best ? ' · ' + best : ''), n: e.n, mix: mix };
+      return { label: plabel(e.product) + (best ? ' · ' + best : ''), n: e.n, mix: mix, lgN: lm[e.product] || 0 };
     });
-    // 장문 추가상품은 상품별로 따로 있음(옵션별 X) → 상품마다 합산
-    var lm = {}, lo = [];
-    SG().forEach(function (g) { var p = prod(g.product); if (p && p.longName) { var c = g.names.filter(isLong).length; if (c) { if (!(g.product in lm)) { lm[g.product] = lo.length; lo.push({ label: '장문 추가상품 · ' + plabel(g.product), n: 0, lg: true }); } lo[lm[g.product]].n += c; } } });
-    return out.concat(lo);
   }
   function plabel(name) { var p = prod(name); return p ? (p.label || p.name) : name; }
 
@@ -575,7 +575,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     var actions = ENDPOINT
       ? '<button class="btn primary need-buyer" type="button" data-act="submit"' + off + '>' + (S.sending ? '보내는 중…' : '주문서 보내기') + '</button>'
       : '<button class="btn primary need-buyer" type="button" data-act="download"' + off + '>주문서 파일 받기</button>';
-    return '<section><div class="card"><h2>주문 확인</h2><ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">' + rows + '</ol><p class="hint">총 ' + total() + '개</p>' + '<div class="note" style="margin-top:10px;background:#F4EFFB;color:#3B2F63"><b>스마트스토어 구매 안내</b><ul style="margin:6px 0 2px;padding-left:18px">' + perAll.map(function (x) { return '<li' + (x.lg ? ' style="color:#B3261E"' : '') + '>' + esc(x.label) + ' <b>' + x.n + '개</b></li>'; }).join('') + '</ul>' + (perAll.some(function (x) { return x.mix; }) ? '<span style="font-size:13px">고리 옵션이 섞여 있어도 가장 많은 옵션 하나로 주문하시면 돼요 (실제 고리는 주문서대로 해요)</span>' : '') + '</div>' +
+    return '<section><div class="card"><h2>주문 확인</h2><ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">' + rows + '</ol><p class="hint">총 ' + total() + '개</p>' + '<div class="note" style="margin-top:10px;background:#F4EFFB;color:#3B2F63"><b>스마트스토어 구매 안내</b><ul style="margin:6px 0 2px;padding-left:18px">' + perAll.map(function (x) { return '<li>' + esc(x.label) + ' <b>' + x.n + '개</b>' + lgSfx(x) + '</li>'; }).join('') + '</ul>' + (perAll.some(function (x) { return x.mix; }) ? '<span style="font-size:13px">고리 옵션이 섞여 있어도 가장 많은 옵션 하나로 주문하시면 돼요 (실제 고리는 주문서대로 해요)</span>' : '') + '</div>' +
       '<div class="field"><label for="buyer">스마트스토어 구매자명</label><input id="buyer" type="text" autocomplete="name" placeholder="홍길동" value="' + esc(S.buyer) + '"><span class="hint">결제하실 때의 이름과 같게 적어주세요</span></div>' +
       (S.error ? '<div class="note warn">' + esc(S.error) + '</div>' : '') +
       '<div class="row"><button class="btn" type="button" data-act="unfinish">수정하기</button>' + actions + '</div>' +
@@ -588,9 +588,9 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     var per = s.per && s.per.length ? s.per : [{ label: s.product, n: s.count }];
     var mix = per.some(function (x) { return x.mix; });
     var note = (mix ? '<br><span style="font-size:13px;color:#8a7f79">고리 옵션이 섞여 있어도 가장 많은 옵션 하나로 주문하시면 돼요 (실제 고리는 주문서대로 해요)</span>' : '') + '<br><span style="font-size:13px;color:#8a7f79">이름 입력칸에는 <b>톡톡주문</b>이라고 적어 주세요</span>';
-    if (per.length === 1) return '<li>스마트스토어에서 <b>' + esc(per[0].label) + '</b> 수량 <b>' + per[0].n + '개</b>로 주문·결제해 주세요' + note + '</li>';
+    if (per.length === 1) return '<li>스마트스토어에서 <b>' + esc(per[0].label) + '</b> 수량 <b>' + per[0].n + '개</b>' + lgSfx(per[0]) + '로 주문·결제해 주세요' + note + '</li>';
     return '<li>스마트스토어에서 상품마다 수량을 맞춰 주문·결제해 주세요<ul style="margin:6px 0 2px;padding-left:18px">' +
-      per.map(function (x) { return '<li><b>' + esc(x.label) + '</b> ' + x.n + '개</li>'; }).join('') + '</ul>' + note + '</li>';
+      per.map(function (x) { return '<li><b>' + esc(x.label) + '</b> ' + x.n + '개' + lgSfx(x) + '</li>'; }).join('') + '</ul>' + note + '</li>';
   }
 
   function doneHtml() {
