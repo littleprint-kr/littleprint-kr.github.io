@@ -362,10 +362,10 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
       if (!(k in m)) { m[k] = o.length; o.push({ label: plabel(g.product) + (ringOf(g) ? ' · ' + ringOf(g) : ''), n: 0 }); }
       o[m[k]].n += g.names.length;
     });
-    var nl = 0;
-    S.groups.forEach(function (g) { var p = prod(g.product); if (p && p.longName) nl += g.names.filter(isLong).length; });
-    if (nl) o.push({ label: '장문 추가상품', n: nl });
-    return o;
+    // 장문 추가상품은 상품별로 따로 있음(옵션별 X) → 상품마다 합산
+    var lm = {}, lo = [];
+    S.groups.forEach(function (g) { var p = prod(g.product); if (p && p.longName) { var c = g.names.filter(isLong).length; if (c) { if (!(g.product in lm)) { lm[g.product] = lo.length; lo.push({ label: '장문 추가상품 · ' + plabel(g.product), n: 0, lg: true }); } lo[lm[g.product]].n += c; } } });
+    return o.concat(lo);
   }
   function plabel(name) { var p = prod(name); return p ? (p.label || p.name) : name; }
 
@@ -552,12 +552,12 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
   function lgText(g) { var p = prod(g.product); if (!p || !p.longName) return ''; var n = g.names.filter(isLong).length; return n ? ' · <b style="color:#B3261E">장문 ' + n + '개</b>' : ''; }
   function finishHtml() {
     var rows = S.groups.map(function (g, i) { return '<li>' + esc(plabel(g.product)) + ' · ' + esc(groupLabel(g)) + ' · <b>' + g.names.length + '개</b>' + lgText(g) + '</li>'; }).join('');
-    var lgAll = perProduct().filter(function (x) { return x.label === '장문 추가상품'; })[0];
+    var lgAll = perProduct().filter(function (x) { return x.lg; });
     var off = (S.buyer.trim() && !S.sending) ? '' : ' disabled';
     var actions = ENDPOINT
       ? '<button class="btn primary need-buyer" type="button" data-act="submit"' + off + '>' + (S.sending ? '보내는 중…' : '주문서 보내기') + '</button>'
       : '<button class="btn primary need-buyer" type="button" data-act="download"' + off + '>주문서 파일 받기</button>';
-    return '<section><div class="card"><h2>주문 확인</h2><ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">' + rows + '</ol><p class="hint">총 ' + total() + '개</p>' + (lgAll ? '<div class="note warn" style="margin-top:8px">장문 <b>' + lgAll.n + '개</b> — 스마트스토어에서 <b>장문 추가상품 ' + lgAll.n + '개</b>를 함께 주문해 주세요</div>' : '') +
+    return '<section><div class="card"><h2>주문 확인</h2><ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">' + rows + '</ol><p class="hint">총 ' + total() + '개</p>' + (lgAll.length ? '<div class="note warn" style="margin-top:8px">스마트스토어에서 <b>장문 추가상품</b>을 함께 주문해 주세요<br>' + lgAll.map(function (x) { return esc(x.label.replace('장문 추가상품 · ', '')) + ' <b>' + x.n + '개</b>'; }).join('<br>') + '</div>' : '') +
       '<div class="field"><label for="buyer">스마트스토어 구매자명</label><input id="buyer" type="text" autocomplete="name" placeholder="홍길동" value="' + esc(S.buyer) + '"><span class="hint">결제하실 때의 이름과 같게 적어주세요</span></div>' +
       (S.error ? '<div class="note warn">' + esc(S.error) + '</div>' : '') +
       '<div class="row"><button class="btn" type="button" data-act="unfinish">수정하기</button>' + actions + '</div>' +
