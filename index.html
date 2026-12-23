@@ -267,11 +267,11 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
   function emojiArt(emoji, color, product) {
     if (product === '쿠앤크 마블' && CHARMS[emoji]) return { bg: 'transparent', charm: true, html: charmSvg(emoji, 34) };
     if (!emoji || emoji === '(없음)') return { bg: '#FFFFFF', html: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9A8F89" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg>' };
-    if (product === '마카롱' && /^(하트|별)/.test(emoji)) {
+    if (product !== '쿠앤크 마블' && product !== '동호회 네임택' && /^(같은색 )?(하트|별)/.test(emoji)) {
       // 실물 모양: Studio 마카롱 모델(운영과 같은 코드)에서 뽑은 이름표 끝 윤곽(바탕) + 하트·별 부품 윤곽
-      var tst = tagStyle(color || '핑크'), sh = /하트/.test(emoji) ? TAILS.heart : TAILS.star;
-      var ec = /같은 색/.test(emoji) || (/\(핑크\)/.test(emoji) && /^[wm]핑크$/.test(color || '')) ? tst.fg : /빨강/.test(emoji) ? '#C12E1F' : /노랑/.test(emoji) ? '#F7D959' : HEX['핑크'];  // 핑크 = 이 주문서에서 '핑크' 컬러를 그리는 색과 같게
-            return { bg: /같은 색/.test(emoji) ? tst.bg : 'transparent', charm: true, html: '<svg width="34" height="34" viewBox="' + pocketVB(sh.vb) + '" aria-hidden="true"><path d="' + sh.pocket + '" fill="' + ec + '"' + '' + ' fill-rule="evenodd"/></svg>' };
+      var tst = tagStyle(color || '핑크'), sh = /하트/.test(emoji) ? TAILS.heart : TAILS.star, sameC = /같은 ?색/.test(emoji);
+      var ec = sameC || (/\(핑크\)/.test(emoji) && /^[wm]핑크$/.test(color || '')) ? tst.fg : /하트/.test(emoji) && !/\(/.test(emoji) ? '#C12E1F' : /별/.test(emoji) && !/\(/.test(emoji) ? '#F7D959' : /빨강/.test(emoji) ? '#C12E1F' : /노랑/.test(emoji) ? '#F7D959' : HEX['핑크'];  // 핑크 = 이 주문서에서 '핑크' 컬러를 그리는 색과 같게
+            return { bg: sameC ? tst.bg : 'transparent', charm: true, html: '<svg width="34" height="34" viewBox="' + pocketVB(sh.vb) + '" aria-hidden="true"><path d="' + sh.pocket + '" fill="' + ec + '"' + '' + ' fill-rule="evenodd"/></svg>' };
     }
     if (GLYPH[emoji]) return { bg: '#FFFFFF', html: GLYPH[emoji] };
     var st = tagStyle(color || '핑크');
