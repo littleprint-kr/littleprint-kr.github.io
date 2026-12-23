@@ -443,7 +443,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
   function emojiPicker(list, cur, color, rows, product) {
     function btn(e) {
       var a = emojiArt(e, color, product);
-      return '<button class="ebtn" type="button" data-act="set" data-f="emoji" data-v="' + esc(e) + '" aria-pressed="' + (cur === e) + '"><span class="ei' + (a.charm ? ' charm' : '') + '" style="background:' + a.bg + '">' + a.html + '</span><span>' + esc(e.replace('(없음)', '없음')) + '</span>' + (product === '마카롱' && /^[wm]핑크$/.test(color || '') && /\(핑크\)|글자와 같은 색/.test(e) && /^(하트|별)/.test(e) ? '<span style="font-size:11px;color:#2e7d5b;font-weight:700">같은 상품</span>' : '') + '</button>';
+      return '<button class="ebtn" type="button" data-act="set" data-f="emoji" data-v="' + esc(e) + '" aria-pressed="' + (cur === e) + '"' + (product === '마카롱' && /^[wm]핑크$/.test(color || '') && /글자와 같은 색/.test(e) && /^(하트|별)/.test(e) ? ' style="position:relative;overflow:visible"' : '') + '>' + (product === '마카롱' && /^[wm]핑크$/.test(color || '') && /글자와 같은 색/.test(e) && /^(하트|별)/.test(e) ? '<span aria-hidden="true" style="position:absolute;left:-17px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:11px;background:#2e7d5b;color:#fff;font-weight:700;font-size:15px;line-height:22px;text-align:center;z-index:2">=</span>' : '') + '<span class="ei' + (a.charm ? ' charm' : '') + '" style="background:' + a.bg + '">' + a.html + '</span><span>' + esc(e.replace('(없음)', '없음')) + '</span>' + '</button>';
     }
     var h = '<div class="field"><div class="crow" role="group" aria-labelledby="lbl-emoji"' + (product === '마카롱' ? ' style="gap:12px"' : '') + '>';
     if (rows) {
@@ -458,7 +458,6 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     }
     h += '</div>';
     if (!color) h += '<span class="hint">같은색 이모티콘은 컬러를 고르면 그 색으로 보여요</span>';
-    if (product === '마카롱' && /^[wm]핑크$/.test(color || '')) h += '<div class="note ok" style="margin-top:8px">' + esc(color) + '에서는 <b>하트·별 (핑크)</b>와 <b>하트·별 (글자와 같은 색)</b>이 같은 상품이에요. 어느 쪽을 골라도 같아요</div>';
     return h + '</div>';
   }
 
