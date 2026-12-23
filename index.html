@@ -173,7 +173,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
   // 2026-12-23 마카롱 새 옵션(4 방·아론님 확정, 매핑표 Studio/docs/설계/마카롱_새옵션_매핑_261223.md): 마카롱만 적용
   var MAC14 = MAC.concat(['화이트','블랙']);
   var EMO_NEW = ['하트 (빨강)','하트 (핑크)','하트 (글자와 같은 색)','별 (노랑)','별 (핑크)','별 (글자와 같은 색)','(없음)'];
-  var RINGS_NEW = ['유색 D링','8자 고무줄','유색 군번줄','유색 미니고리'];
+  var RINGS_NEW = ['유색 D링','유색 미니고리','8자 고무줄','유색 군번줄'];
   // 장문: 한글 1자 = 영문 1.5자, 띄어쓰기 무시. 환산 6 초과 = 장문(추가상품), 13.5 초과 = 주문 불가
   function nameLen(n) { var t = 0; String(n).replace(/\s+/g, '').split('').forEach(function (c) { t += /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(c) ? 1.5 : 1; }); return t; }
   function isLong(n) { return nameLen(n) > 6; }
