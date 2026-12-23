@@ -226,7 +226,8 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
   // 마블: 밝은 회백색 바탕 + 은은한 구름 무늬 + 드문드문 작은 점 (이미지 없이 CSS로)
   var MARBLE = ['radial-gradient(circle at 7% 28%, #C2B7C0 0 1px, transparent 1.5px)','radial-gradient(circle at 11% 76%, #C9BFC7 0 0.9px, transparent 1.4px)','radial-gradient(circle at 91% 24%, #C2B7C0 0 1px, transparent 1.5px)','radial-gradient(circle at 94% 70%, #C9BFC7 0 0.9px, transparent 1.4px)','radial-gradient(ellipse 45% 90% at 12% 50%, rgba(214,196,214,.35), transparent 75%)','radial-gradient(ellipse 45% 90% at 90% 45%, rgba(226,204,214,.30), transparent 75%)','linear-gradient(135deg, #FFFBFC, #F7F1F6)'].join(', ');
   // 글자색: w·m 시리즈와 같은색 이모티콘에 쓰는 진한 컬러 (구분이 잘 되도록 채도를 높임)
-  var TXT = { '민트':'#B0EBE9','핑크':'#F6AFC4','라벤더':'#C9B8E4','블루':'#92B2E3' };
+  var TXT = { '민트':'#0FA88A','핑크':'#E8457A','라벤더':'#7E57C2','블루':'#2F7FDB' };  // 컬러 버튼 글자(읽기 좋게 진하게)
+  var REALTXT = { '민트':'#B0EBE9','핑크':'#F6AFC4','라벤더':'#C9B8E4','블루':'#92B2E3' };  // 같은색 하트·별(실제 필라멘트색)
   function tagStyle(color) {
     // 쿠앤크 = 마블 바탕 + 검정 글자 / 오레오 = 검정 바탕 + 마블색 글자
     if (color === '쿠앤크') return { bg: MARBLE, fg: '#2A2A2A' };
@@ -270,7 +271,8 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     if (product !== '쿠앤크 마블' && product !== '동호회 네임택' && /^(같은색 )?(하트|별)/.test(emoji)) {
       // 실물 모양: Studio 마카롱 모델(운영과 같은 코드)에서 뽑은 이름표 끝 윤곽(바탕) + 하트·별 부품 윤곽
       var tst = tagStyle(color || '핑크'), sh = /하트/.test(emoji) ? TAILS.heart : TAILS.star, sameC = /같은 ?색/.test(emoji);
-      var ec = sameC || (/\(핑크\)/.test(emoji) && /^[wm]핑크$/.test(color || '')) ? tst.fg : /하트/.test(emoji) && !/\(/.test(emoji) ? '#C12E1F' : /별/.test(emoji) && !/\(/.test(emoji) ? '#F7D959' : /빨강/.test(emoji) ? '#C12E1F' : /노랑/.test(emoji) ? '#F7D959' : HEX['핑크'];  // 핑크 = 이 주문서에서 '핑크' 컬러를 그리는 색과 같게
+      var wm = /^[wm](민트|핑크|라벤더|블루)$/.exec(color || '');
+      var ec = sameC || (/\(핑크\)/.test(emoji) && /^[wm]핑크$/.test(color || '')) ? (wm ? REALTXT[wm[1]] : tst.fg) : /하트/.test(emoji) && !/\(/.test(emoji) ? '#C12E1F' : /별/.test(emoji) && !/\(/.test(emoji) ? '#F7D959' : /빨강/.test(emoji) ? '#C12E1F' : /노랑/.test(emoji) ? '#F7D959' : HEX['핑크'];  // 핑크 = 이 주문서에서 '핑크' 컬러를 그리는 색과 같게
             return { bg: sameC ? tst.bg : 'transparent', charm: true, html: '<svg width="34" height="34" viewBox="' + pocketVB(sh.vb) + '" aria-hidden="true"><path d="' + sh.pocket + '" fill="' + ec + '"' + '' + ' fill-rule="evenodd"/></svg>' };
     }
     if (GLYPH[emoji]) return { bg: '#FFFFFF', html: GLYPH[emoji] };
