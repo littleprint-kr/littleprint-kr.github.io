@@ -181,7 +181,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
 
   // name = 주문서(엑셀) 상품명 · label = 화면에 보이는 상품명 · img = 상품 이미지 경로 (비어 있으면 미리보기 태그로 대신 표시)
   var PRODUCTS = [
-    { name: '마카롱', colors: MAC14, emojis: EMO_NEW, rings: RINGS_NEW, longName: true, nameLabel: '이름 (한글 1~4자 영문 1~6자)' },
+    { name: '마카롱', colors: MAC14, emojis: EMO_NEW, rings: RINGS_NEW, longName: true, emojiRows: [3, 3, 1], nameLabel: '이름 (한글 1~4자 영문 1~6자)' },
     { name: '리틀마카롱', colors: MAC, emojis: EMO },
     { name: '모노톤', colors: ['화이트','블랙'], emojis: EMO, rings: RINGS },
     { name: '빅마카롱', colors: BASIC, emojis: EMO, sizes: ['빅마카롱','더빅마카롱'] },
@@ -437,12 +437,12 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
       var a = emojiArt(e, color, product);
       return '<button class="ebtn" type="button" data-act="set" data-f="emoji" data-v="' + esc(e) + '" aria-pressed="' + (cur === e) + '"><span class="ei' + (a.charm ? ' charm' : '') + '" style="background:' + a.bg + '">' + a.html + '</span><span>' + esc(e.replace('(없음)', '없음')) + '</span></button>';
     }
-    var h = '<div class="field"><div class="crow" role="group" aria-labelledby="lbl-emoji">';
+    var h = '<div class="field"><div class="crow" role="group" aria-labelledby="lbl-emoji"' + (product === '마카롱' ? ' style="gap:12px"' : '') + '>';
     if (rows) {
       // 줄 구성이 정해진 상품: 줄마다 같은 칸 수(가장 긴 줄 기준)로 맞춰 정렬
       var cols = Math.max.apply(null, rows), i = 0;
       rows.forEach(function (n) {
-        h += '<div class="cgrid" style="grid-template-columns:repeat(' + cols + ', minmax(0, 1fr))">' + list.slice(i, i + n).map(btn).join('') + '</div>';
+        h += '<div class="cgrid" style="grid-template-columns:repeat(' + cols + ', minmax(0, 1fr))' + (product === '마카롱' ? ';gap:12px' : '') + '">' + list.slice(i, i + n).map(btn).join('') + '</div>';
         i += n;
       });
     } else {
