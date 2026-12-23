@@ -351,21 +351,39 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
   // 2026-10-15: 주문을 보내고 나면 그 내용을 이 폰에서 지움 — 안 지우면 다음 주문 때 지난 주문이 같이 보내졌음(아론 테스트에서 발견)
   function clearSent() { S.groups = []; S.buyer = ''; S.editing = null; S.expanded = {}; persist(); }
   function total() { return S.groups.reduce(function (a, g) { return a + g.names.length; }, 0); }
-  function products() { var o = []; S.groups.forEach(function (g) { if (o.indexOf(g.product) < 0) o.push(g.product); }); return o; }
+  // 표시·내보내기 순서: 메인 화면 상품 순서 → 컬러 옵션 순서 → 이모티콘 → 사이즈/방향 → 고리 (입력 순서와 무관)
+  function idxIn(arr, v) { var i = arr ? arr.indexOf(v) : -1; return i < 0 ? 999 : i; }
+  function SG() {
+    var names = SHOWN.map(function (x) { return x.name; });
+    return S.groups.map(function (g, i) { return { g: g, i: i }; }).sort(function (a, b) {
+      var pa = prod(a.g.product) || {}, pb = prod(b.g.product) || {};
+      return (idxIn(names, a.g.product) - idxIn(names, b.g.product)) || (idxIn(pa.colors, a.g.color) - idxIn(pb.colors, b.g.color)) ||
+        (idxIn(pa.emojis, a.g.emoji) - idxIn(pb.emojis, b.g.emoji)) || (idxIn(pa.sizes, a.g.size) - idxIn(pb.sizes, b.g.size)) ||
+        (idxIn(pa.dirs, a.g.dir) - idxIn(pb.dirs, b.g.dir)) || (idxIn(pa.rings, ringOf(a.g)) - idxIn(pb.rings, ringOf(b.g))) || (a.i - b.i);
+    }).map(function (x) { return x.g; });
+  }
+  function products() { var o = []; SG().forEach(function (g) { if (o.indexOf(g.product) < 0) o.push(g.product); }); return o; }
   // 2026-10-14 상품별 개수(스토어 상품명 기준) — 완료 화면에서 상품마다 주문 수량을 따로 안내
   // 2026-10-15 상품 + 고리 조합별 개수 — 스마트스토어에서 고리 옵션마다 수량을 나눠 담아야 해서
   function ringOf(g) { var p = prod(g.product); return p && p.rings ? (g.ring || p.rings[0]) : ''; }
   function perProduct() {
+    // 상품(메인 순서)마다 한 줄 — 고리 옵션이 섞여도 가장 많은 옵션 하나로 합산 (실제 고리는 주문서 파일 기준)
     var o = [], m = {};
-    S.groups.forEach(function (g) {
-      var k = g.product + '|' + ringOf(g);
-      if (!(k in m)) { m[k] = o.length; o.push({ label: plabel(g.product) + (ringOf(g) ? ' · ' + ringOf(g) : ''), n: 0 }); }
-      o[m[k]].n += g.names.length;
+    SG().forEach(function (g) {
+      if (!(g.product in m)) { m[g.product] = o.length; o.push({ product: g.product, rc: {}, rorder: [], n: 0 }); }
+      var e = o[m[g.product]], r = ringOf(g);
+      e.n += g.names.length;
+      if (r) { if (!(r in e.rc)) { e.rc[r] = 0; e.rorder.push(r); } e.rc[r] += g.names.length; }
+    });
+    var out = o.map(function (e) {
+      var best = '', mix = e.rorder.length > 1;
+      e.rorder.forEach(function (r) { if (!best || e.rc[r] > e.rc[best]) best = r; });
+      return { label: plabel(e.product) + (best ? ' · ' + best : ''), n: e.n, mix: mix };
     });
     // 장문 추가상품은 상품별로 따로 있음(옵션별 X) → 상품마다 합산
     var lm = {}, lo = [];
-    S.groups.forEach(function (g) { var p = prod(g.product); if (p && p.longName) { var c = g.names.filter(isLong).length; if (c) { if (!(g.product in lm)) { lm[g.product] = lo.length; lo.push({ label: '장문 추가상품 · ' + plabel(g.product), n: 0, lg: true }); } lo[lm[g.product]].n += c; } } });
-    return o.concat(lo);
+    SG().forEach(function (g) { var p = prod(g.product); if (p && p.longName) { var c = g.names.filter(isLong).length; if (c) { if (!(g.product in lm)) { lm[g.product] = lo.length; lo.push({ label: '장문 추가상품 · ' + plabel(g.product), n: 0, lg: true }); } lo[lm[g.product]].n += c; } } });
+    return out.concat(lo);
   }
   function plabel(name) { var p = prod(name); return p ? (p.label || p.name) : name; }
 
@@ -398,7 +416,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     if (S.finishing) { h.push(finishHtml()); app.innerHTML = h.join(''); renderBar(); return; }
 
     h.push('<section><div class="sec-title"><h2>주문 그룹</h2><span>' + S.groups.length + '그룹 · ' + total() + '개</span></div>');
-    S.groups.forEach(function (g, i) {
+    SG().forEach(function (g, i) {
       if (S.editing && S.editing.id === g.id) { h.push(editorHtml()); return; }
       var show = S.expanded[g.id] ? g.names : g.names.slice(0, 8);
       h.push('<div class="card"><div class="ghead"><span class="gnum">' + (i + 1) + '</span><div class="t"><b>' + esc(plabel(g.product)) + '</b><span>' + esc(groupLabel(g)) + ' · ' + g.names.length + '개</span></div>');
@@ -551,13 +569,13 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
 
   function lgText(g) { var p = prod(g.product); if (!p || !p.longName) return ''; var n = g.names.filter(isLong).length; return n ? ' · <b style="color:#B3261E">장문 ' + n + '개</b>' : ''; }
   function finishHtml() {
-    var rows = S.groups.map(function (g, i) { return '<li>' + esc(plabel(g.product)) + ' · ' + esc(groupLabel(g)) + ' · <b>' + g.names.length + '개</b>' + lgText(g) + '</li>'; }).join('');
-    var lgAll = perProduct().filter(function (x) { return x.lg; });
+    var rows = SG().map(function (g, i) { return '<li>' + esc(plabel(g.product)) + ' · ' + esc(groupLabel(g)) + ' · <b>' + g.names.length + '개</b>' + lgText(g) + '</li>'; }).join('');
+    var perAll = perProduct();
     var off = (S.buyer.trim() && !S.sending) ? '' : ' disabled';
     var actions = ENDPOINT
       ? '<button class="btn primary need-buyer" type="button" data-act="submit"' + off + '>' + (S.sending ? '보내는 중…' : '주문서 보내기') + '</button>'
       : '<button class="btn primary need-buyer" type="button" data-act="download"' + off + '>주문서 파일 받기</button>';
-    return '<section><div class="card"><h2>주문 확인</h2><ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">' + rows + '</ol><p class="hint">총 ' + total() + '개</p>' + (lgAll.length ? '<div class="note warn" style="margin-top:8px">스마트스토어에서 <b>장문 추가상품</b>을 함께 주문해 주세요<br>' + lgAll.map(function (x) { return esc(x.label.replace('장문 추가상품 · ', '')) + ' <b>' + x.n + '개</b>'; }).join('<br>') + '</div>' : '') +
+    return '<section><div class="card"><h2>주문 확인</h2><ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">' + rows + '</ol><p class="hint">총 ' + total() + '개</p>' + '<div class="note" style="margin-top:10px;background:#F4EFFB;color:#3B2F63"><b>스마트스토어 구매 안내</b><ul style="margin:6px 0 2px;padding-left:18px">' + perAll.map(function (x) { return '<li' + (x.lg ? ' style="color:#B3261E"' : '') + '>' + esc(x.label) + ' <b>' + x.n + '개</b></li>'; }).join('') + '</ul>' + (perAll.some(function (x) { return x.mix; }) ? '<span style="font-size:13px">고리 옵션이 섞여 있어도 가장 많은 옵션 하나로 주문하시면 돼요 (실제 고리는 주문서대로 해요)</span>' : '') + '</div>' +
       '<div class="field"><label for="buyer">스마트스토어 구매자명</label><input id="buyer" type="text" autocomplete="name" placeholder="홍길동" value="' + esc(S.buyer) + '"><span class="hint">결제하실 때의 이름과 같게 적어주세요</span></div>' +
       (S.error ? '<div class="note warn">' + esc(S.error) + '</div>' : '') +
       '<div class="row"><button class="btn" type="button" data-act="unfinish">수정하기</button>' + actions + '</div>' +
@@ -568,7 +586,8 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
   // 2026-10-14 아론 요청: 상품이 여러 종류면 상품마다 수량 안내, 이름칸은 '톡톡주문', 결제 후 톡톡으로 알리기(주문번호 불필요)
   function payStep(s) {
     var per = s.per && s.per.length ? s.per : [{ label: s.product, n: s.count }];
-    var note = '<br><span style="font-size:13px;color:#8a7f79">이름 입력칸에는 <b>톡톡주문</b>이라고 적어 주세요</span>';
+    var mix = per.some(function (x) { return x.mix; });
+    var note = (mix ? '<br><span style="font-size:13px;color:#8a7f79">고리 옵션이 섞여 있어도 가장 많은 옵션 하나로 주문하시면 돼요 (실제 고리는 주문서대로 해요)</span>' : '') + '<br><span style="font-size:13px;color:#8a7f79">이름 입력칸에는 <b>톡톡주문</b>이라고 적어 주세요</span>';
     if (per.length === 1) return '<li>스마트스토어에서 <b>' + esc(per[0].label) + '</b> 수량 <b>' + per[0].n + '개</b>로 주문·결제해 주세요' + note + '</li>';
     return '<li>스마트스토어에서 상품마다 수량을 맞춰 주문·결제해 주세요<ul style="margin:6px 0 2px;padding-left:18px">' +
       per.map(function (x) { return '<li><b>' + esc(x.label) + '</b> ' + x.n + '개</li>'; }).join('') + '</ul>' + note + '</li>';
@@ -610,7 +629,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
   // ---------- 엑셀 생성 (양식 주문입력 시트와 같은 배치) ----------
   function buildRows() {
     var rows = [];
-    S.groups.forEach(function (g) {
+    SG().forEach(function (g) {
       var p = prod(g.product), mini = isMini(g.product);
       g.names.forEach(function (n) {
         var emoji = mini ? '' : (g.emoji || '');
