@@ -263,6 +263,13 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
   function emojiArt(emoji, color, product) {
     if (product === '쿠앤크 마블' && CHARMS[emoji]) return { bg: 'transparent', charm: true, html: charmSvg(emoji, 34) };
     if (!emoji || emoji === '(없음)') return { bg: '#FFFFFF', html: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9A8F89" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg>' };
+    if (product === '마카롱' && /^(하트|별)/.test(emoji)) {
+      // 실물처럼: 이름표 바탕색 위에 끼운 색 부품(빨강·노랑·핑크) 또는 글자색 부품
+      var tst = tagStyle(color || '핑크'), key2 = /하트/.test(emoji) ? 'heart' : 'star';
+      var ec = /같은 색/.test(emoji) ? tst.fg : /빨강/.test(emoji) ? '#E53935' : /노랑/.test(emoji) ? '#F7C531' : '#F48FB1';
+      var rim = tst.bg === '#FFFFFF' ? '#E6DFD9' : 'rgba(0,0,0,.12)';
+      return { bg: tst.bg, html: '<svg width="30" height="30" viewBox="3.5 3.5 17 17" aria-hidden="true"><path d="' + SVG[key2] + '" fill="' + ec + '" stroke="' + (ec === '#FFFFFF' ? 'rgba(0,0,0,.18)' : rim) + '" stroke-width=".8" stroke-linejoin="round"/></svg>' };
+    }
     if (GLYPH[emoji]) return { bg: '#FFFFFF', html: GLYPH[emoji] };
     var st = tagStyle(color || '핑크');
     var same = emoji.indexOf('같은색') === 0 || emoji.indexOf('글자와 같은 색') > 0 || CLUB.indexOf(emoji) >= 0;
