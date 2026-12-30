@@ -180,7 +180,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
   var RINGS = ['유색 D링', '8자 고무줄', '유색 군번줄'];
   // 2026-12-23 마카롱 새 옵션(4 방·아론님 확정, 매핑표 Studio/docs/설계/마카롱_새옵션_매핑_261223.md): 마카롱만 적용
   var MAC14 = MAC.concat(['화이트','블랙']);
-  var EMO_NEW = ['하트 (빨강)','하트 (핑크)','하트 (글자와 같은 색)','별 (노랑)','별 (핑크)','별 (글자와 같은 색)','(없음)'];
+  var EMO_NEW = ['하트 (빨강)','하트 (핑크)','하트 (글자색)','별 (노랑)','별 (핑크)','별 (글자색)','(없음)'];
   var RINGS_NEW = ['유색 D링','유색 미니고리','8자 고무줄','유색 군번줄'];
   // 장문: 한글 1자 = 영문 1.5자, 띄어쓰기 무시. 환산 6 초과 = 장문(추가상품), 13.5 초과 = 주문 불가
   function nameLen(n) { var t = 0; String(n).replace(/\s+/g, '').split('').forEach(function (c) { t += /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(c) ? 1.5 : 1; }); return t; }
@@ -285,7 +285,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     }
     if (GLYPH[emoji]) return { bg: '#FFFFFF', html: GLYPH[emoji] };
     var st = tagStyle(color || '핑크');
-    var same = emoji.indexOf('같은색') === 0 || emoji.indexOf('글자와 같은 색') > 0 || CLUB.indexOf(emoji) >= 0;
+    var same = emoji.indexOf('같은색') === 0 || emoji.indexOf('(글자색)') > 0 || CLUB.indexOf(emoji) >= 0;
     if (/\(핑크\)/.test(emoji)) {
       if (/^[wm]핑크$/.test(color || '')) same = true;
       else return { bg: '#FFFFFF', html: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SVG[/하트/.test(emoji) ? 'heart' : 'star'] + '" fill="#F27AA3" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg>' };
@@ -346,7 +346,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     return { id: null, product: last, pickOpen: !last, color: '', emoji: '', size: '', dir: '', ring: '', text: '' };
   }
   // 2026-10-15: 작성 중 임시저장은 이 폰(브라우저)에만 있음. 2일 지난 것은 버림(같은 기기를 다른 사람이 쓸 때 대비)
-  try { var raw = localStorage.getItem(KEY); if (raw) { var d0 = JSON.parse(raw); if (!d0.at || Date.now() - d0.at > 2 * 86400000) { d0 = {}; localStorage.removeItem(KEY); } S.buyer = d0.buyer || ''; S.groups = (d0.groups || []).filter(function (g) { return prod(g.product); }); } } catch (e) {}
+  try { var raw = localStorage.getItem(KEY); if (raw) { var d0 = JSON.parse(raw.replace(/\(글자와 같은 색\)/g, '(글자색)')); if (!d0.at || Date.now() - d0.at > 2 * 86400000) { d0 = {}; localStorage.removeItem(KEY); } S.buyer = d0.buyer || ''; S.groups = (d0.groups || []).filter(function (g) { return prod(g.product); }); } } catch (e) {}
   if (!S.groups.length) S.editing = blankDraft();
   function persist() { try { if (!S.groups.length && !S.buyer) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify({ buyer: S.buyer, groups: S.groups, at: Date.now() })); } catch (e) {} }
   // 2026-10-15: 주문을 보내고 나면 그 내용을 이 폰에서 지움 — 안 지우면 다음 주문 때 지난 주문이 같이 보내졌음(아론 테스트에서 발견)
