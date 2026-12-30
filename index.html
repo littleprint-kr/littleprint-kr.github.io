@@ -119,6 +119,14 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
 .bar .sum b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .bar .sum span { display: block; font-size: 13px; color: var(--muted); }
 .done h2 { font-size: 20px; }
+/* 보낸 주문서 — 확인용이라 이름을 줄이지 않고 다 보여 줌 */
+.sheet .meta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; font-size: 14px; }
+.sheet .meta dt { color: var(--muted); } .sheet .meta dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.sheet .sg { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sheet .sg b { font-size: 15px; } .sheet .sg .o { font-size: 13px; color: var(--muted); }
+.sheet .tags .wide { grid-column: span 2; }
+.sheet .tag { height: auto; min-height: 40px; } .sheet .tag .nm { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.2; }
+.sheet img.shot { display: block; width: 100%; border: 1px solid var(--line); border-radius: 12px; -webkit-touch-callout: default; }
 .done ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .pcard { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
@@ -594,17 +602,124 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
       per.map(function (x) { return '<li><b>' + esc(x.label) + '</b> ' + x.n + '개' + lgSfx(x) + '</li>'; }).join('') + '</ul>' + note + '</li>';
   }
 
+  // 2026-12-30 아론 요청: 보낸 뒤 '내가 뭘 보냈는지' 그대로 보여 주고 이미지로 저장 — 실수를 손님이 바로 찾게
+  function snapshot(orderNo) {
+    var d = new Date(), z = function (n) { return ('0' + n).slice(-2); };
+    return { orderNo: orderNo || '', buyer: S.buyer.trim(), total: total(), at: d.getFullYear() + '.' + z(d.getMonth() + 1) + '.' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()),
+      groups: SG().map(function (g) { return { product: g.product, color: g.color, emoji: g.emoji, title: plabel(g.product), opt: groupLabel(g), names: g.names.slice() }; }) };
+  }
+  function wideName(n) { return nameLen(n) > 6; }
+  function sheetHtml(sh) {
+    return '<div class="card sheet"><div class="sec-title"><h2>보낸 주문서</h2><span>총 ' + sh.total + '개</span></div>' +
+      '<p class="hint">이름과 옵션이 맞는지 한 번 확인해 주세요.<br>틀린 곳이 있으면 <b>톡톡으로 알려 주세요</b> (다시 작성해 보내면 주문이 두 개가 돼요)</p>' +
+      '<dl class="meta">' + (sh.orderNo ? '<dt>주문번호</dt><dd>' + esc(sh.orderNo) + '</dd>' : '') + '<dt>구매자명</dt><dd>' + esc(sh.buyer) + '</dd><dt>작성 시각</dt><dd>' + sh.at + '</dd></dl>' +
+      sh.groups.map(function (g, i) {
+        return '<div class="sg"><div><b>' + (i + 1) + '. ' + esc(g.title) + ' · ' + g.names.length + '개</b>' + lgText(g) + '<div class="o">' + esc(g.opt) + '</div></div><div class="tags">' +
+          g.names.map(function (n) { return tagHtml(n, g).replace('class="tag', 'class="tag' + (wideName(n) ? ' wide' : '')); }).join('') + '</div></div>';
+      }).join('') +
+      '<button class="btn" type="button" data-act="save-shot">주문서 이미지로 저장</button><div id="shot"></div></div>';
+  }
+  // 이미지: 화면과 같은 내용을 캔버스에 그림 (바깥 도구 없이)
+  function loadIcons(sh) {
+    var map = {};
+    return Promise.all(sh.groups.map(function (g) {
+      var k = g.product + '|' + g.color + '|' + g.emoji; if (map[k] || !g.emoji || g.emoji === '(없음)') return null;
+      var a = emojiArt(g.emoji, g.color, g.product), o = map[k] = { bg: a.bg, charm: a.charm };
+      if (a.html.indexOf('<svg') !== 0) { var d = document.createElement('div'); d.innerHTML = a.html; o.text = d.textContent; return null; }
+      return new Promise(function (ok) {
+        var im = new Image(); im.onload = function () { o.img = im; ok(); }; im.onerror = function () { ok(); }; setTimeout(ok, 3000);
+        im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(a.html.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/width="\d+" height="\d+"/, 'width="136" height="136"'));
+      });
+    })).then(function () { return map; });
+  }
+  function drawSheet(sh) {
+    var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 19px Poppins', 'A'), document.fonts.load('19px Jua', '가'), document.fonts.load('600 15px "IBM Plex Sans KR"', '가')]).catch(function () {}) : Promise.resolve();
+    return Promise.all([loadIcons(sh), fonts]).then(function (x) {
+      var icons = x[0], W = 540, P = 24, COL = 3, GAP = 8, CW = (W - P * 2 - GAP * (COL - 1)) / COL, ROW = 54, css = getComputedStyle(document.documentElement);
+      var body = css.getPropertyValue('--f-body') || 'sans-serif', tagF = css.getPropertyValue('--f-tag') || 'sans-serif', c = document.createElement('canvas'), ctx = c.getContext('2d');
+      function text(t, x0, y0, font, color, max) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x0, y0, max); }
+      function wrap(t, font, max) { ctx.font = font; var out = [], line = ''; Array.from(t).forEach(function (ch) { if (line && ctx.measureText(line + ch).width > max) { out.push(line); line = ''; } line += ch; }); out.push(line); return out; }
+      function round(x0, y0, w, h, rad) { ctx.beginPath(); ctx.moveTo(x0 + rad, y0); ctx.arcTo(x0 + w, y0, x0 + w, y0 + h, rad); ctx.arcTo(x0 + w, y0 + h, x0, y0 + h, rad); ctx.arcTo(x0, y0 + h, x0, y0, rad); ctx.arcTo(x0, y0, x0 + w, y0, rad); ctx.closePath(); }
+      function tag(n, g, x0, y0, max) {
+        var st = tagStyle(g.color || ''), ic = icons[g.product + '|' + g.color + '|' + g.emoji], size = 19, extra = ic ? 46 : 28, w;
+        do { ctx.font = '900 ' + size + 'px ' + tagF; w = ctx.measureText(n).width + extra; } while (w > max && --size > 8);
+        w = Math.min(w, max);
+        round(x0, y0, w, 40, 20); ctx.fillStyle = st.bg === MARBLE ? '#F4EFF3' : st.bg; ctx.fill();
+        if (st.bg === MARBLE) { ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(190,178,188,.55)'; for (var q = 6, u = 0; q < w; q += 13, u++) { ctx.beginPath(); ctx.arc(x0 + q, y0 + [8, 31, 15, 35, 5, 24][u % 6], u % 3 ? 0.9 : 1.4, 0, 7); ctx.fill(); } ctx.restore(); round(x0, y0, w, 40, 20); }
+        ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.stroke();
+        ctx.save(); if (st.stroke) { ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1; }
+        text(n, x0 + 14, y0 + 21, '900 ' + size + 'px ' + tagF, st.fg); ctx.restore();
+        if (ic) {
+          var cx = x0 + w - 18, cy = y0 + 20;
+          if (!ic.charm) { ctx.beginPath(); ctx.arc(cx, cy, 12.5, 0, 7); ctx.fillStyle = typeof ic.bg === 'string' ? ic.bg : '#FFFFFF'; ctx.fill(); }
+          if (ic.img) { var z = ic.charm ? 22 : 18; ctx.drawImage(ic.img, cx - z / 2, cy - z / 2, z, z); }
+          else if (ic.text) { ctx.font = '700 13px ' + body; ctx.fillStyle = '#2B2320'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ic.text, cx, cy + 1); }
+        }
+        var pp = prod(g.product);
+        if (pp && pp.longName && isLong(n)) { round(x0 + w - 32, y0 - 9, 34, 17, 8); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#F1B5B0'; ctx.stroke(); text('장문', x0 + w - 25, y0, '700 10px ' + body, '#B3261E'); }
+      }
+      // 그리는 순서를 두 번: 먼저 높이만 재고, 다음에 실제로 그림
+      function run(draw) {
+        var y = P + 14, T = function () { if (draw) text.apply(null, arguments); };
+        T('리틀프린트 단체 주문서', P, y, '700 22px ' + body, '#2B2320'); y += 34;
+        [['주문번호', sh.orderNo], ['구매자명', sh.buyer], ['작성 시각', sh.at], ['총 수량', sh.total + '개']].forEach(function (m) {
+          if (!m[1]) return; T(m[0], P, y, '500 14px ' + body, '#8A7F79');
+          wrap(m[1], '600 15px ' + body, W - P * 2 - 80).forEach(function (l) { T(l, P + 80, y, '600 15px ' + body, '#2B2320'); y += 23; });
+        });
+        sh.groups.forEach(function (g, i) {
+          y += 6; if (draw) { ctx.fillStyle = '#E6DDD6'; ctx.fillRect(P, y, W - P * 2, 1); } y += 22;
+          var head = (i + 1) + '. ' + g.title + ' · ' + g.names.length + '개', pg = prod(g.product), lgN = pg && pg.longName ? g.names.filter(isLong).length : 0;
+          T(head, P, y, '700 17px ' + body, '#2B2320');
+          if (draw && lgN) { var hw = ctx.measureText(head).width; T(' · 장문 ' + lgN + '개', P + hw, y, '700 17px ' + body, '#B3261E'); }
+          y += 23;
+          wrap(g.opt, '500 14px ' + body, W - P * 2).forEach(function (l) { T(l, P, y, '500 14px ' + body, '#8A7F79'); y += 20; });
+          y += 8; var col = 0;
+          g.names.forEach(function (n) {
+            var span = wideName(n) ? 2 : 1; if (col + span > COL) { col = 0; y += ROW; }
+            if (draw) tag(n, g, P + col * (CW + GAP), y, CW * span + GAP * (span - 1));
+            col += span;
+          });
+          y += ROW;
+        });
+        y += 12; T('틀린 곳이 있으면 톡톡으로 알려 주세요 · 색감은 참고용이에요', P, y, '500 13px ' + body, '#8A7F79');
+        return Math.ceil(y + P);
+      }
+      var H = run(false), k = Math.min(2, 16000 / H, Math.sqrt(16000000 / (W * H)));   // 아이폰 캔버스 한도(약 1,600만 화소)
+      c.width = Math.floor(W * k); c.height = Math.floor(H * k); ctx.scale(k, k);
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H); run(true);
+      return c;
+    });
+  }
+  // 완료 화면이 뜰 때 미리 그려 둠 — 누른 뒤에 그리면 아이폰이 공유 창을 막을 수 있음
+  function prepShot(s) {
+    drawSheet(s.sheet).then(function (c) {
+      s.shotUrl = c.toDataURL('image/png');
+      var bin = atob(s.shotUrl.split(',')[1]), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+      s.shotBlob = new Blob([a], { type: 'image/png' });
+    }).catch(function (e) { s.shotErr = true; if (window.console) console.error(e); });
+  }
+  function saveShot() {
+    var s = S.saved, box = document.getElementById('shot'); if (!s || !box) return;
+    if (!s.shotUrl) { box.innerHTML = '<div class="note warn">' + (s.shotErr ? '이미지를 만들지 못했어요. 화면을 캡처해 주세요' : '이미지를 만들고 있어요. 잠시 후 다시 눌러 주세요') + '</div>'; return; }
+    box.innerHTML = '<p class="hint" style="margin:0 0 8px">저장이 안 되면 아래 이미지를 <b>길게 눌러</b> 저장하거나 화면을 캡처해 주세요</p><img class="shot" alt="보낸 주문서 이미지" src="' + s.shotUrl + '">';
+    var name = '리틀프린트_주문서_' + (s.sheet.orderNo || s.sheet.buyer.replace(/[\\/:*?"<>|]/g, '')) + '.png', file = null;
+    try { file = new File([s.shotBlob], name, { type: 'image/png' }); } catch (e) {}
+    var phone = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (phone && file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(s.shotBlob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+
   function doneHtml() {
     var s = S.saved, h = '<section class="done"><div class="card">';
     if (s.sent) {
       h += '<div class="note ok">주문서가 접수됐어요</div><h2>주문번호 ' + esc(s.orderNo) + '</h2><p class="hint">' + esc(s.product) + ' · ' + s.count + '개</p>' +
-        '<span class="lbl">다음 순서</span><ol>' + payStep(s) + '<li>결제 후 <b>톡톡으로 알려 주세요</b></li></ol>';
+        '<span class="lbl">다음 순서</span><ol><li>아래 <b>보낸 주문서</b>가 맞는지 확인해 주세요</li>' + payStep(s) + '<li>결제 후 <b>톡톡으로 알려 주세요</b></li></ol>';
     } else {
       h += '<div class="note ok">주문서 파일을 만들었어요</div><h2>' + esc(s.filename) + '</h2><p class="hint">' + esc(s.product) + ' · ' + s.count + '개</p>' +
-        '<span class="lbl">다음 순서</span><ol><li>받은 파일을 톡톡 채팅방에 보내주세요</li>' + payStep(s) + '<li>결제 후 <b>톡톡으로 알려 주세요</b></li></ol>' +
+        '<span class="lbl">다음 순서</span><ol><li>아래 <b>주문서 내용</b>이 맞는지 확인해 주세요</li><li>받은 파일을 톡톡 채팅방에 보내주세요</li>' + payStep(s) + '<li>결제 후 <b>톡톡으로 알려 주세요</b></li></ol>' +
         '<div class="row"><button class="btn" type="button" data-act="download">파일 다시 받기</button></div>';
     }
-    return h + '<div class="row"><button class="btn primary" type="button" data-act="back">새 주문서 작성</button></div></div></section>';
+    return h + '</div>' + (s.sheet ? sheetHtml(s.sheet).replace('보낸 주문서</h2>', (s.sent ? '보낸 주문서' : '주문서 내용') + '</h2>') : '') + '<div class="row"><button class="btn primary" type="button" data-act="back">새 주문서 작성</button></div></section>';
   }
 
   // 2026-12-30: 접수마다 표(rid)를 붙임 — 전송은 됐는데 응답만 끊겨 다시 눌러도 서버가 같은 주문으로 알아봄.
@@ -631,7 +746,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
       .then(function (j) {
         S.sending = false;
         if (!j || !j.ok) throw new Error((j && j.error) || '');
-        S.saved = { sent: true, orderNo: j.orderNo, count: count, product: prods, per: perProduct() }; S.finishing = false; S.confirm = ''; clearSent();
+        S.saved = { sent: true, orderNo: j.orderNo, count: count, product: prods, per: perProduct(), sheet: snapshot(j.orderNo) }; prepShot(S.saved); S.finishing = false; S.confirm = ''; clearSent();
         render(); window.scrollTo(0, 0);
       })
       .catch(function () {
@@ -681,7 +796,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     // 파일로 받은 뒤엔 주문 내용을 지우고, '파일 다시 받기'용으로 만든 파일만 화면에 들고 있음
     var again = !S.groups.length && S.lastFile;
     var data = again ? S.lastFile.data : buildXlsx(), count = again ? S.saved.count : total();
-    function done() { if (!again) { S.saved = { filename: filename, count: count, product: products().map(plabel).join(', '), per: perProduct() }; S.lastFile = { data: data }; clearSent(); } S.finishing = false; S.confirm = ''; render(); window.scrollTo(0, 0); }
+    function done() { if (!again) { S.saved = { filename: filename, count: count, product: products().map(plabel).join(', '), per: perProduct(), sheet: snapshot('') }; prepShot(S.saved); S.lastFile = { data: data }; clearSent(); } S.finishing = false; S.confirm = ''; render(); window.scrollTo(0, 0); }
     function fail(m) { S.error = m; render(); }
     var cl = window.claude;
     if (cl && typeof cl.use === 'function') {
@@ -739,6 +854,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
       case 'toggle': S.expanded[id] = !S.expanded[id]; break;
       case 'download': if (!S.buyer.trim() && !S.lastFile) return; download(); return;
       case 'submit': submit(); return;
+      case 'save-shot': saveShot(); return;
       case 'finish': S.finishing = true; S.error = ''; window.scrollTo(0, 0); break;
       case 'unfinish': S.finishing = false; break;
       case 'back': S.saved = null; S.lastFile = null; S.finishing = false; if (!S.groups.length) S.editing = blankDraft(); break;
