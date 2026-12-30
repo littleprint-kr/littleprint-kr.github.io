@@ -329,7 +329,7 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     var ic = iconHtml(g.emoji, g.color, g.product);
     var shadow = textFx(st);
     var pp = prod(g.product), lg = !!(pp && pp.longName && isLong(name));
-    return '<div class="tag' + (ic ? '' : ' noic') + (lg ? ' hasLg' : '') + '" style="background:' + st.bg + ';color:' + st.fg + ';' + shadow + '">' + '<span class="nm">' + esc(name) + '</span>' + ic + (lg ? '<span class="lg">장문</span>' : '') + (times > 1 ? '<span class="xn">×' + times + '</span>' : '') + '</div>';
+    return '<div class="tag' + (ic ? '' : ' noic') + (lg ? ' hasLg' : '') + '" style="background:' + st.bg + ';color:' + st.fg + ';' + shadow + '">' + '<span class="nm">' + esc(name) + '</span>' + ic + (lg ? (tooLong(name) ? '<span class="lg">줄여 주세요</span>' : '<span class="lg">장문</span>') : '') + (times > 1 ? '<span class="xn">×' + times + '</span>' : '') + '</div>';
   }
 
   // ---------- 옵션정보 문자열 (양식 I열 수식과 동일) ----------
@@ -579,13 +579,19 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     return h.join('');
   }
 
+  // 만들 수 있는 길이를 넘는 이름 — 이름 목록 위에 부드럽게 알림 (2026-12-30 아론)
+  function tooLongNote(product, names) {
+    var p = prod(product), bad = p && p.longName ? names.filter(tooLong) : [];
+    return bad.length ? '<div class="note" id="toolong" role="status" style="background:#FFF6DC;color:#6B5200"><b>' + bad.map(esc).join(', ') + '</b> — 이름이 조금 길어요.<br>한글 9자·영문 13자까지 만들 수 있어요. 위 입력칸에서 줄여 주세요 🙂</div>' : '';
+  }
+
   function renderPreview() {
     var box = document.getElementById('pv'); if (!box || !S.editing) return;
     var d = S.editing, names = parseNames(d.text);
     var g = { product: d.product, color: d.color, emoji: d.emoji };
     var keys = nameKeys(names), all = expandNames(d);
     box.innerHTML = names.length
-      ? '<div class="field"><span class="lbl">미리보기 · ' + names.length + '명 · 총 ' + all.length + '개' + longCnt(all, g) + '</span><div class="eachbar"><b>모두 같은 개수로</b>' + stepper('each', '', d.each || 1, '모두') + '</div><div class="tags">' +
+      ? '<div class="field"><span class="lbl">미리보기 · ' + names.length + '명 · 총 ' + all.length + '개' + longCnt(all, g) + '</span>' + tooLongNote(d.product, names) + '<div class="eachbar"><b>모두 같은 개수로</b>' + stepper('each', '', d.each || 1, '모두') + '</div><div class="tags">' +
         names.map(function (n, i) { var q = qtyOf(d, keys[i]); return '<div class="cell' + (q > 1 ? ' many' : '') + (wideName(n) ? ' wide' : '') + '">' + tagHtml(n, g) + stepper('qty', keys[i], q, n) + '</div>'; }).join('') + '</div></div>'
       : '';
     if (box.innerHTML && prod(d.product) && prod(d.product).longName) {
