@@ -346,11 +346,11 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     return { id: null, product: last, pickOpen: !last, color: '', emoji: '', size: '', dir: '', ring: '', text: '' };
   }
   // 2026-10-15: 작성 중 임시저장은 이 폰(브라우저)에만 있음. 2일 지난 것은 버림(같은 기기를 다른 사람이 쓸 때 대비)
-  try { var raw = localStorage.getItem(KEY); if (raw) { var d0 = JSON.parse(raw); if (!d0.at || Date.now() - d0.at > 2 * 86400000) { d0 = {}; localStorage.removeItem(KEY); } S.buyer = d0.buyer || ''; S.groups = (d0.groups || []).filter(function (g) { return prod(g.product); }); } } catch (e) {}
+  try { var raw = localStorage.getItem(KEY); if (raw) { var d0 = JSON.parse(raw); if (!d0.at || Date.now() - d0.at > 2 * 86400000) { d0 = {}; localStorage.removeItem(KEY); } S.buyer = d0.buyer || ''; S.send = d0.send || null; S.groups = (d0.groups || []).filter(function (g) { return prod(g.product); }); } } catch (e) {}
   if (!S.groups.length) S.editing = blankDraft();
-  function persist() { try { if (!S.groups.length && !S.buyer) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify({ buyer: S.buyer, groups: S.groups, at: Date.now() })); } catch (e) {} }
+  function persist() { try { if (!S.groups.length && !S.buyer) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify({ buyer: S.buyer, groups: S.groups, send: S.send || undefined, at: Date.now() })); } catch (e) {} }
   // 2026-10-15: 주문을 보내고 나면 그 내용을 이 폰에서 지움 — 안 지우면 다음 주문 때 지난 주문이 같이 보내졌음(아론 테스트에서 발견)
-  function clearSent() { S.groups = []; S.buyer = ''; S.editing = null; S.expanded = {}; persist(); }
+  function clearSent() { S.send = null; S.groups = []; S.buyer = ''; S.editing = null; S.expanded = {}; persist(); }
   function total() { return S.groups.reduce(function (a, g) { return a + g.names.length; }, 0); }
   // 표시·내보내기 순서: 메인 화면 상품 순서 → 컬러 옵션 순서 → 이모티콘 → 사이즈/방향 → 고리 (입력 순서와 무관)
   function idxIn(arr, v) { var i = arr ? arr.indexOf(v) : -1; return i < 0 ? 999 : i; }
@@ -607,12 +607,26 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     return h + '<div class="row"><button class="btn primary" type="button" data-act="back">새 주문서 작성</button></div></div></section>';
   }
 
+  // 2026-12-30: 접수마다 표(rid)를 붙임 — 전송은 됐는데 응답만 끊겨 다시 눌러도 서버가 같은 주문으로 알아봄.
+  //   내용을 고치면 새 표 + 앞 표들(prev). 접수가 끝나면 지우므로, 같은 내용을 일부러 또 주문하면 새 주문이 됨.
+  function newRid() {
+    var a = [], i; try { a = Array.prototype.slice.call(crypto.getRandomValues(new Uint32Array(4))); } catch (e) { for (i = 0; i < 4; i++) a.push(Math.floor(Math.random() * 4294967296)); }
+    return Date.now().toString(36) + '-' + a.map(function (x) { return x.toString(36); }).join('');
+  }
+  function sendTag(rows) {
+    var sig = JSON.stringify(rows);
+    if (!S.send || S.send.sig !== sig) S.send = { rid: newRid(), prev: S.send ? [S.send.rid].concat(S.send.prev || []).slice(0, 5) : [], sig: sig };
+    persist();
+    return S.send;
+  }
+
   function submit() {
     if (S.sending || !S.buyer.trim()) return;
     S.sending = true; S.error = ''; render();
     var count = total(), prods = products().map(plabel).join(', ');
+    var rows = buildRows(), tag = sendTag(rows);
     // text/plain 으로 보내야 브라우저 사전요청(CORS) 없이 Apps Script 로 바로 전달됨
-    fetch(ENDPOINT, { method: 'POST', body: JSON.stringify({ rows: buildRows() }) })
+    fetch(ENDPOINT, { method: 'POST', body: JSON.stringify({ rows: rows, rid: tag.rid, prev: tag.prev }) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         S.sending = false;
