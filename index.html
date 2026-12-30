@@ -98,7 +98,6 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
 .tags .cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .tags .cell .tag { width: fit-content; max-width: 100%; }
 .tags .cell.wide { grid-column: span 2; }
-.toast { position: fixed; left: 16px; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto; z-index: 50; padding: 12px 16px; border-radius: 14px; background: #B3261E; color: #fff; font-size: 15px; font-weight: 700; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 .cell.many .qty span { color: var(--accent); font-size: 17px; }
 .tag .xn { position: absolute; top: -8px; left: -4px; padding: 1px 7px; border-radius: 8px; background: var(--accent); color: #fff; font-family: var(--f-body); font-size: 11px; font-weight: 800; line-height: 1.5; text-shadow: none; }
 .tags { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px; padding-top: 6px; }
@@ -444,16 +443,6 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     return '<span class="qty"><button type="button" data-act="' + act + '" data-k="' + esc(key) + '" data-step="-1" aria-label="' + esc(label) + ' 줄이기"' + (val <= 1 ? ' disabled' : '') + '>−</button><span>' + val + '개</span><button type="button" data-act="' + act + '" data-k="' + esc(key) + '" data-step="1" aria-label="' + esc(label) + ' 늘리기"' + (val >= MAXQ ? ' disabled' : '') + '>+</button></span>';
   }
 
-  // 장문 개수가 늘면 잠깐 뜨는 알림 (개수 버튼을 눌렀을 때)
-  var toastTimer;
-  function lgCount(d) { var p = d && prod(d.product); return p && p.longName ? expandNames(d).filter(isLong).length : 0; }
-  function toast(msg) {
-    var el = document.getElementById('toast');
-    if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
-    el.textContent = msg; el.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, 3000);
-  }
-
   // ---------- 화면 ----------
   var app = document.getElementById('app'), bar = document.getElementById('bar');
 
@@ -596,12 +585,12 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
     var g = { product: d.product, color: d.color, emoji: d.emoji };
     var keys = nameKeys(names), all = expandNames(d);
     box.innerHTML = names.length
-      ? '<div class="field"><span class="lbl">미리보기 · ' + names.length + '명 · 총 ' + all.length + '개' + longCnt(all, g) + '</span><div id="lgnote"></div><div class="eachbar"><b>모두 같은 개수로</b>' + stepper('each', '', d.each || 1, '모두') + '</div><div class="tags">' +
+      ? '<div class="field"><span class="lbl">미리보기 · ' + names.length + '명 · 총 ' + all.length + '개' + longCnt(all, g) + '</span><div class="eachbar"><b>모두 같은 개수로</b>' + stepper('each', '', d.each || 1, '모두') + '</div><div class="tags">' +
         names.map(function (n, i) { var q = qtyOf(d, keys[i]); return '<div class="cell' + (q > 1 ? ' many' : '') + (wideName(n) ? ' wide' : '') + '">' + tagHtml(n, g) + stepper('qty', keys[i], q, n) + '</div>'; }).join('') + '</div></div>'
       : '';
     if (box.innerHTML && prod(d.product) && prod(d.product).longName) {
       var nl = all.filter(isLong).length;
-      if (nl) document.getElementById('lgnote').innerHTML = '<div class="note warn">긴 이름 ' + nl + '개 — 스마트스토어에서 <b>장문 추가상품</b> ' + nl + '개를 함께 주문해 주세요 (한글 4자·영문 6자 초과)</div>';
+      if (nl) box.innerHTML += '<div class="note warn" style="margin-top:8px">긴 이름 ' + nl + '개 — 스마트스토어에서 <b>장문 추가상품</b> ' + nl + '개를 함께 주문해 주세요 (한글 4자·영문 6자 초과)</div>';
     }
     var sv = document.getElementById('sv-names'); if (sv) { sv.textContent = names.length ? names.length + '명' + (all.length !== names.length ? ' · ' + all.length + '개' : '') : '선택 전'; sv.className = 'sval' + (names.length ? '' : ' todo'); }
     var why = draftReady(d), b = document.getElementById('save-group'), w = document.getElementById('why');
@@ -896,8 +885,8 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
         var rec = { id: d.id || Date.now(), product: d.product, color: d.color, emoji: emojiList(p, d.color) ? d.emoji : '', size: p.sizes ? d.size : '', dir: p.dirs ? (d.dir || '가로형') : '', ring: p.rings ? (d.ring || p.rings[0]) : '', names: expandNames(d), base: parseNames(d.text), each: d.each || 1, qty: d.qty || {} };
         if (d.id) S.groups = S.groups.map(function (x) { return x.id === d.id ? rec : x; }); else S.groups.push(rec);
         S.editing = null; break;
-      case 'each': var lg0 = lgCount(S.editing); S.editing.each = Math.min(MAXQ, Math.max(1, (S.editing.each || 1) + Number(t.getAttribute('data-step')))); S.editing.qty = {}; if (lgCount(S.editing) > lg0) toast('긴 이름이 있어요 — 장문 추가상품 ' + lgCount(S.editing) + '개가 필요해요'); break;
-      case 'qty': var lg1 = lgCount(S.editing), k = t.getAttribute('data-k'), Q = S.editing.qty || (S.editing.qty = {}); Q[k] = Math.min(MAXQ, Math.max(1, qtyOf(S.editing, k) + Number(t.getAttribute('data-step')))); if (lgCount(S.editing) > lg1) toast('긴 이름이에요 — 장문 추가상품 ' + lgCount(S.editing) + '개가 필요해요'); break;
+      case 'each': S.editing.each = Math.min(MAXQ, Math.max(1, (S.editing.each || 1) + Number(t.getAttribute('data-step')))); S.editing.qty = {}; break;
+      case 'qty': var k = t.getAttribute('data-k'), Q = S.editing.qty || (S.editing.qty = {}); Q[k] = Math.min(MAXQ, Math.max(1, qtyOf(S.editing, k) + Number(t.getAttribute('data-step')))); break;
       case 'ask-del': S.confirm = 'del-' + id; break;
       case 'del': S.groups = S.groups.filter(function (x) { return x.id !== id; }); S.confirm = ''; if (!S.groups.length && !S.editing) S.editing = blankDraft(); break;
       case 'toggle': S.expanded[id] = !S.expanded[id]; break;
