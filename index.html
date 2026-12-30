@@ -580,13 +580,13 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
 
   function lgText(g) { var p = prod(g.product); if (!p || !p.longName) return ''; var n = g.names.filter(isLong).length; return n ? ' · <b style="color:#B3261E">장문 ' + n + '개</b>' : ''; }
   function finishHtml() {
-    var rows = SG().map(function (g, i) { return '<li>' + esc(plabel(g.product)) + ' · ' + esc(groupLabel(g)) + ' · <b>' + g.names.length + '개</b>' + lgText(g) + '</li>'; }).join('');
+    var rows = groupsHtml(snapshot('').groups);
     var perAll = perProduct();
     var off = (S.buyer.trim() && !S.sending) ? '' : ' disabled';
     var actions = ENDPOINT
       ? '<button class="btn primary need-buyer" type="button" data-act="submit"' + off + '>' + (S.sending ? '보내는 중…' : '주문서 보내기') + '</button>'
       : '<button class="btn primary need-buyer" type="button" data-act="download"' + off + '>주문서 파일 받기</button>';
-    return '<section><div class="card"><h2>주문 확인</h2><ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">' + rows + '</ol><p class="hint">총 ' + total() + '개</p>' + '<div class="note" style="margin-top:10px;background:#F4EFFB;color:#3B2F63"><b>스마트스토어 구매 안내</b><ul style="margin:6px 0 2px;padding-left:18px">' + perAll.map(function (x) { return '<li>' + esc(x.label) + ' <b>' + x.n + '개</b>' + lgSfx(x) + '</li>'; }).join('') + '</ul>' + (perAll.some(function (x) { return x.mix; }) ? '<span style="font-size:13px">고리 옵션이 섞여 있어도 가장 많은 옵션 하나로 주문하시면 돼요 (실제 고리는 주문서대로 해요)</span>' : '') + '</div>' +
+    return '<section><div class="card sheet"><div class="sec-title"><h2>주문 확인</h2><span>총 ' + total() + '개</span></div><p class="hint">보내기 전에 <b>이름과 옵션</b>이 맞는지 확인해 주세요.<br>틀린 곳은 아래 <b>수정하기</b>로 고칠 수 있어요</p>' + rows + '<div class="note" style="margin-top:10px;background:#F4EFFB;color:#3B2F63"><b>스마트스토어 구매 안내</b><ul style="margin:6px 0 2px;padding-left:18px">' + perAll.map(function (x) { return '<li>' + esc(x.label) + ' <b>' + x.n + '개</b>' + lgSfx(x) + '</li>'; }).join('') + '</ul>' + (perAll.some(function (x) { return x.mix; }) ? '<span style="font-size:13px">고리 옵션이 섞여 있어도 가장 많은 옵션 하나로 주문하시면 돼요 (실제 고리는 주문서대로 해요)</span>' : '') + '</div>' +
       '<div class="field"><label for="buyer">스마트스토어 구매자명</label><input id="buyer" type="text" autocomplete="name" placeholder="홍길동" value="' + esc(S.buyer) + '"><span class="hint">결제하실 때의 이름과 같게 적어주세요</span></div>' +
       (S.error ? '<div class="note warn">' + esc(S.error) + '</div>' : '') +
       '<div class="row"><button class="btn" type="button" data-act="unfinish">수정하기</button>' + actions + '</div>' +
@@ -616,11 +616,15 @@ textarea { resize: vertical; min-height: 132px; line-height: 1.6; }
       '<p class="hint">이름과 옵션이 맞는지 한 번 확인해 주세요.<br>틀린 곳이 있으면 <b>톡톡으로 알려 주세요</b>.<br>다시 작성해 보내면 주문이 두 개가 돼요</p>' +
       '<dl class="meta">' + (sh.orderNo ? '<dt>주문번호</dt><dd>' + esc(sh.orderNo) + '</dd>' : '') + '<dt>구매자명</dt><dd>' + esc(sh.buyer) + '</dd><dt>작성 시각</dt><dd>' + sh.at + '</dd></dl>' +
       '<button class="btn save" type="button" data-act="save-shot">⬇ 주문서 이미지로 저장</button><div id="shot"></div>' +
-      sh.groups.map(function (g, i) {
+      groupsHtml(sh.groups) +
+      '</div>';
+  }
+  // 그룹마다 상품·옵션·개수 + 이름 전부 (보내기 전 '주문 확인'과 보낸 뒤 '보낸 주문서'가 같이 씀)
+  function groupsHtml(groups) {
+    return groups.map(function (g, i) {
         return '<div class="sg"><div><b>' + (i + 1) + '. ' + esc(g.title) + ' · ' + g.names.length + '개</b>' + lgText(g) + '<div class="o">' + esc(g.opt) + '</div></div><div class="tags">' +
           g.names.map(function (n) { return tagHtml(n, g).replace('class="tag', 'class="tag' + (wideName(n) ? ' wide' : '')); }).join('') + '</div></div>';
-      }).join('') +
-      '</div>';
+      }).join('');
   }
   // 이미지: 화면과 같은 내용을 캔버스에 그림 (바깥 도구 없이)
   function loadIcons(sh) {
